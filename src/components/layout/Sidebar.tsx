@@ -22,7 +22,7 @@ const Sidebar = () => {
 	const location = useLocation();
 	const { user, userRole, logout } = useAuth();
 
-	const isAdmin = userRole === "admin";
+	const isAdmin = userRole === "supremo" || userRole === "jefe_ti";
 
 	const toggleSubmenu = (menu: string) => {
 		if (collapsed) return;

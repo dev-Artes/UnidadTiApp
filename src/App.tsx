@@ -63,7 +63,7 @@ function App() {
 					path="/users"
 					element={
 						<ProtectedRoute>
-							<RoleProtectedRoute allowedRoles={["admin"]}>
+							<RoleProtectedRoute allowedRoles={["supremo", "jefe_ti"]}>
 								<UserView />
 							</RoleProtectedRoute>
 						</ProtectedRoute>
@@ -73,7 +73,7 @@ function App() {
 					path="/user/create"
 					element={
 						<ProtectedRoute>
-							<RoleProtectedRoute allowedRoles={["admin"]}>
+							<RoleProtectedRoute allowedRoles={["supremo"]}>
 								<CreateUser />
 							</RoleProtectedRoute>
 						</ProtectedRoute>

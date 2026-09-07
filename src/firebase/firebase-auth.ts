@@ -20,14 +20,14 @@
 // y puedeo hacer desde cualquier componente un const { profile } = useAuth()
 
 // para los botones con acciones hacer esto:
-// {profile?.role === 'admin' && (
+// {profile?.role === 'supremo' && (
     // <button onClick={deleteUser}>
         // Eliminar
     // </button>
 // )}
-// o hacer un const isAdmin = profile?.role === 'admin' y luego {isAdmin && <DeleteButton />}
+// o hacer un const isSupremo = profile?.role === 'supremo' y luego {isSupremo && <DeleteButton />}
 
 
-// crear un modulo solo para admin para administrar perfiles, crear usuarios, activar usuarios, cambiar roles, etc.
+// crear un modulo solo para supremo para administrar perfiles, crear usuarios, activar usuarios, cambiar roles, etc.
 // si el usuario está activo puede iniciar sesión, si no, mostrar un mensaje de "Tu cuenta está inactiva, contacta al administrador"
 // si no existe profile en Firestore → crear automáticamente o bloquear acceso

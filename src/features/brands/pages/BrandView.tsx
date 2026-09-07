@@ -17,7 +17,7 @@ const BrandView = () => {
 		useBrand();
 	const { toNewBrand } = useNavigateTo();
 	const { userRole } = useAuth();
-	const isAdmin = userRole === "admin";
+	const isAdmin = userRole === "supremo";
 
 	const visibleBrands = isAdmin ? brands : brands.filter((b) => b.active);
 

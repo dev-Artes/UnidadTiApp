@@ -17,7 +17,7 @@ const SoftwareView = () => {
 	const { error, loading, softwareList, handleToggleActive, handleDelete } =
 		useSoftware();
 	const { userRole } = useAuth();
-	const isAdmin = userRole === "admin";
+	const isAdmin = userRole === "supremo";
 
 	const visibleSoftware = isAdmin
 		? softwareList

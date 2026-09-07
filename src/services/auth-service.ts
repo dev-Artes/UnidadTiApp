@@ -75,7 +75,7 @@ const createUserByAdmin = async (
             throw new Error('El email ya está registrado pero no se encontró el perfil.')
         }
 
-        console.error('Error al crear usuario por admin:', error)
+        console.error('Error al crear usuario por supremo:', error)
         throw error
     }
 }

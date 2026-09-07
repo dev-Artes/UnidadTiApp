@@ -14,7 +14,15 @@ const UserViews = () =>  {
 
     const { error, users, loading, changeUserRole, toggleActive } = useUser()
 
-    const isAdmin = userRole === 'admin'
+    const isSupremo = userRole === 'supremo'
+    const isJefeTi = userRole === 'jefe_ti'
+    const canManageUsers = isSupremo || isJefeTi
+
+    const canChangeRole = (targetUserRole: Role) => {
+        if (isSupremo) return true
+        if (isJefeTi && targetUserRole !== 'supremo') return true
+        return false
+    }
 
     const renderCell = ( item: User, header: {
         id: string
@@ -23,7 +31,7 @@ const UserViews = () =>  {
         }
     ) => {
         if (header.field === 'role') {
-            if (isAdmin) {
+            if (canManageUsers && canChangeRole(item.role)) {
                 return (
                     <select
                         value={item.role}
@@ -32,15 +40,18 @@ const UserViews = () =>  {
                     >
                         <option value="analista">Analista</option>
                         <option value="jefe_ti">Jefe Ti</option>
-                        <option value="admin">Admin</option>
+                        {isSupremo && <option value="supremo">Supremo</option>}
                     </select>
                 )
+            }
+            if (canManageUsers && !canChangeRole(item.role)) {
+                return <span className="text-gray-400 italic">Supremo</span>
             }
             return <span>{item.role === 'jefe_ti' ? 'Jefe Ti' : item.role.charAt(0).toUpperCase() + item.role.slice(1)}</span>
         }
 
         if (header.field === 'active') {
-            if (isAdmin) {
+            if (canManageUsers) {
                 return (
                     <button
                         onClick={() => toggleActive(item.id, !item.active)}
@@ -69,7 +80,7 @@ const UserViews = () =>  {
             <div className="max-w-7xl mx-auto px-4">
                 <div className='flex justify-between items-center'>
                     <h2 className="text-2xl font-bold mb-4">Usuarios registrados</h2>
-                    {isAdmin && (
+                    {isSupremo && (
                         <Button variant='green' type='submit' onClick={toNewUser}>
                             {'Nuevo Usuario'}
                         </Button>

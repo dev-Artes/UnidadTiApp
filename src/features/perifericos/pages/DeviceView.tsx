@@ -17,7 +17,7 @@ const DeviceView = () => {
 	const { error, loading, devices, deleteDeviceById, handleToggleActive } =
 		useDevice();
 	const { userRole } = useAuth();
-	const isAdmin = userRole === "admin";
+	const isAdmin = userRole === "supremo";
 
 	const visibleDevices = isAdmin ? devices : devices.filter((d) => d.active);
 

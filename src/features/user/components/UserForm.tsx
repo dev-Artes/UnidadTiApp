@@ -39,7 +39,7 @@ const UserForm = () => {
       >
         <option value="analista">Analista</option>
         <option value="jefe_ti">Jefe Ti</option>
-        <option value="admin">Admin</option>
+        <option value="supremo">Supremo</option>
       </select>
 
       <Button variant='green' type='submit'>

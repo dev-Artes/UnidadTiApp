@@ -4,7 +4,7 @@ import type { User, Role } from "../../../types/entidades"
 import { useAuth } from "../../../hooks/useAut"
 
 export const useUser = () => {
-    const { user } = useAuth()
+    const { user, userRole } = useAuth()
     const [ users, setUsers ] = useState<User[]>( [] )
     const [ error, setError ] = useState<string | null>(null)
     const [ loading, setLoading ] = useState( true )
@@ -35,6 +35,11 @@ export const useUser = () => {
     }
 
     const changeUserRole = async (id: string, role: Role) => {
+        const targetUser = users.find(u => u.id === id)
+        if (targetUser?.role === 'supremo' && userRole !== 'supremo') {
+            console.error('No se puede cambiar el rol de un usuario Supremo')
+            return
+        }
         await updateUserRole(id, role, updatedBy)
         setUsers(prev => prev.map(u => u.id === id ? { ...u, role, updated_by: updatedBy } : u))
     }

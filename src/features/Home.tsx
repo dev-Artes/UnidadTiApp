@@ -78,7 +78,7 @@ const Home = () => {
     const navigate = useNavigate()
     const { data, loading } = useDashboard()
     const { userRole } = useAuth()
-    const isAdmin = userRole === 'admin'
+    const isAdmin = userRole === 'supremo' || userRole === 'jefe_ti'
 
     const goToAvailability = (status: EquipmentStatus) => {
         const params = new URLSearchParams({ availability: status })

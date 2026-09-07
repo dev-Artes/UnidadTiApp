@@ -1,6 +1,6 @@
 import type { Timestamp } from "firebase/firestore";
 
-export type Role = "admin" | "jefe_ti" | "analista";
+export type Role = "supremo" | "jefe_ti" | "analista";
 
 export interface User {
 	id: string;
