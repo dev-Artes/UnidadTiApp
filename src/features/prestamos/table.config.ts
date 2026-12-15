@@ -1,9 +1,10 @@
 export const headersTableConfig = {
 	headers: [
-		{ id: "1", label: "Etiqueta", field: "internalTag" },
-		{ id: "2", label: "Usuario", field: "assignedTo" },
-		{ id: "3", label: "Fecha", field: "created_at" },
-		{ id: "4", label: "Estatus", field: "status" },
-		{ id: "actions", label: "Acciones", field: "actions" },
+		{ id: "1", label: "Etiqueta", field: "internalTag", sortable: true },
+		{ id: "2", label: "Usuario", field: "usuario" },
+		{ id: "3", label: "Fecha", field: "fecha", sortable: true },
+		{ id: "4", label: "Marca", field: "marca" },
+		{ id: "5", label: "Modelo", field: "modelo" },
+		{ id: "6", label: "N° Serie", field: "nserie" },
 	],
 };

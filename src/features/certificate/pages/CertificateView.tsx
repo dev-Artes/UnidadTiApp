@@ -162,9 +162,9 @@ const CertificateView = () => {
                             <Button variant="green" type="submit" onClick={toNewCertificate}>
                                 {'Nueva Acta'}
                             </Button>
-                            <Button variant="yellow" type="submit" onClick={toNewReassignment}>
+                            {/* <Button variant="yellow" type="submit" onClick={toNewReassignment}>
                                 {'Reasignación'}
-                            </Button>
+                            </Button> */}
                     </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mb-4">

@@ -1,1 +1,1 @@
-export { usePrestamo } from "./usePrestamo";
+export { usePrestamo, type LoanHistoryRow } from "./usePrestamo";

@@ -1,14 +1,12 @@
-import { Timestamp } from "firebase/firestore";
-import { useState } from "react";
-import { Button, Layout, StateHandler, Table } from "../../../components";
-import { useAuth } from "../../../hooks/useAut";
-import { useNavigateTo } from "../../../hooks/useNavigateTo";
-import { updatePrestamoStatus, setAvailability } from "../../../services";
-import type { Prestamo } from "../../../types/entidades";
-import { usePrestamo } from "../hooks/";
+import { useMemo, useState } from "react";
+import type { Timestamp } from "firebase/firestore";
+import { Layout, StateHandler, Table } from "../../../components";
+import { usePrestamo, type LoanHistoryRow } from "../hooks/";
 import { headersTableConfig } from "../table.config";
 
-const formatDate = (timestamp?: Timestamp) => {
+type SortableField = "internalTag" | "fecha";
+
+const formatDate = (timestamp?: Timestamp | null) => {
 	if (!timestamp) return "—";
 	const date = timestamp.toDate();
 	return date.toLocaleDateString("es-AR", {
@@ -19,111 +17,98 @@ const formatDate = (timestamp?: Timestamp) => {
 };
 
 const PrestamoView = () => {
-	const { error, loading, prestamos, deletePrestamoById } = usePrestamo();
-	const { toNewLoan } = useNavigateTo();
-	const { user } = useAuth();
-	const [updatingId, setUpdatingId] = useState<string | null>(null);
+	const { error, loading, rows } = usePrestamo();
+	const [filterTag, setFilterTag] = useState("");
+	const [sortField, setSortField] = useState<SortableField | "">("");
+	const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
-	const handleReturn = async (prestamo: Prestamo) => {
-		const confirmed = window.confirm(
-			`¿Devolver el equipo "${prestamo.computer?.brand?.name} ${prestamo.computer?.model}"?`,
-		);
-		if (!confirmed) return;
+	const availableTags = useMemo(() => {
+		const tags = rows
+			.map((row) => row.internalTag)
+			.filter((tag) => tag && tag !== "-");
+		return [...new Set(tags)].sort((a, b) => a.localeCompare(b));
+	}, [rows]);
 
-		try {
-			setUpdatingId(prestamo.id);
-			await updatePrestamoStatus(prestamo.id, "disponible", {
-				returnDate: Timestamp.now().toDate(),
-			});
+	const activeTag = availableTags.includes(filterTag) ? filterTag : "";
 
-			if (user && prestamo.computer?.internalTag) {
-				await setAvailability(prestamo.computer.internalTag, "disponible", {
-					uid: user.uid,
-					name: user.displayName ?? "",
-				});
-			}
+	const filteredRows = useMemo(() => {
+		if (!activeTag) return rows;
+		return rows.filter((row) => row.internalTag === activeTag);
+	}, [rows, activeTag]);
 
-			window.location.reload();
-		} catch (err) {
-			console.error("Error updating status:", err);
-			alert("Error al actualizar el estatus");
-		} finally {
-			setUpdatingId(null);
+	const handleSort = (field: string) => {
+		if (field !== "internalTag" && field !== "fecha") return;
+		if (sortField === field) {
+			setSortDirection((d) => (d === "desc" ? "asc" : "desc"));
+		} else {
+			setSortField(field);
+			setSortDirection("desc");
 		}
 	};
 
+	const sortedRows = useMemo(() => {
+		if (!sortField) return filteredRows;
+		return [...filteredRows].sort((a, b) => {
+			if (sortField === "fecha") {
+				const diff = (a.fecha?.toMillis() ?? 0) - (b.fecha?.toMillis() ?? 0);
+				return sortDirection === "desc" ? -diff : diff;
+			}
+			const comparison = a.internalTag.localeCompare(b.internalTag);
+			return sortDirection === "desc" ? -comparison : comparison;
+		});
+	}, [filteredRows, sortField, sortDirection]);
+
 	const renderCell = (
-		item: Prestamo,
-		header: { id: string; label: string; field: keyof Prestamo | string },
+		item: LoanHistoryRow,
+		header: { id: string; label: string; field: keyof LoanHistoryRow | string },
 	) => {
-		if (header.field === "internalTag") return item.internalTag;
-
-		if (header.field === "assignedTo") return item.assignedTo;
-
-		if (header.field === "created_at") {
-			return formatDate(item.created_at);
-		}
-
-		if (header.field === "status") {
-			const isAvailable = item.status === "disponible";
-			return (
-				<span
-					className={`px-2 py-1 rounded text-xs font-medium ${
-						isAvailable
-							? "bg-green-100 text-green-700"
-							: "bg-yellow-100 text-yellow-700"
-					}`}
-				>
-					{isAvailable ? "Disponible" : "Prestado"}
-				</span>
-			);
-		}
-
-		if (header.field === "actions") {
-			return (
-				<div className="flex justify-center gap-2">
-					{item.status === "prestado" && (
-						<button
-							type="button"
-							onClick={() => handleReturn(item)}
-							disabled={updatingId === item.id}
-							className="px-2 py-1 rounded bg-green-500 hover:bg-green-600 text-white text-sm disabled:opacity-50"
-						>
-							{updatingId === item.id ? "..." : "Devolver"}
-						</button>
-					)}
-					<button
-						type="button"
-						onClick={() => {
-							const confirmed = window.confirm(
-								`¿Eliminar el préstamo de "${item.assignedTo}"?`,
-							);
-							if (confirmed) deletePrestamoById(item.id);
-						}}
-						className="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600 text-sm"
-					>
-						Eliminar
-					</button>
-				</div>
-			);
-		}
+		if (header.field === "internalTag") return item.internalTag || "-";
+		if (header.field === "usuario") return item.usuario || "-";
+		if (header.field === "fecha") return formatDate(item.fecha);
+		if (header.field === "marca") return item.marca || "-";
+		if (header.field === "modelo") return item.modelo || "-";
+		if (header.field === "nserie") return item.nserie || "-";
 	};
 
 	return (
 		<Layout>
 			<div className="max-w-7xl mx-auto px-4">
-				<div className="flex justify-between items-center">
-					<h2 className="text-2xl font-bold mb-4">Préstamos registrados</h2>
-					{/* <Button variant="green" type="submit" onClick={toNewLoan}> */}
-						{/* {"Nuevo préstamo"} */}
-					{/* </Button> */}
+				<div className="flex justify-between items-center gap-4">
+					<h2 className="text-2xl font-bold mb-4">Historial de reasignaciones</h2>
+					<div className="flex items-center gap-2">
+						<label htmlFor="loan-tag-filter" className="text-sm text-gray-600">
+							Etiqueta:
+						</label>
+						<div className="relative">
+							<select
+								id="loan-tag-filter"
+								value={activeTag}
+								onChange={(e) => setFilterTag(e.target.value)}
+								className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-300 rounded-lg bg-white
+									focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer"
+							>
+								<option value="">Todas las etiquetas</option>
+								{availableTags.map((tag) => (
+									<option key={tag} value={tag}>{tag}</option>
+								))}
+							</select>
+							<div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+								<svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+								</svg>
+							</div>
+						</div>
+					</div>
 				</div>
 				<div className="bg-white p-6 shadow rounded">
 					<StateHandler loading={loading} error={error}>
 						<Table
-							data={prestamos}
+							data={sortedRows}
 							headers={headersTableConfig.headers}
 							renderCellContent={renderCell}
+							sortField={sortField}
+							sortDirection={sortDirection}
+							onSort={handleSort}
 						/>
 					</StateHandler>
 				</div>
