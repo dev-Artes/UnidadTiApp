@@ -8,7 +8,7 @@ import {
     sendPasswordResetEmail,
     type User as FirebaseUser,
 } from 'firebase/auth'
-import { setDoc, doc, Timestamp, getDoc, getDocs, collection } from 'firebase/firestore'
+import { setDoc, doc, Timestamp, getDoc, getDocs, collection, query, where, limit } from 'firebase/firestore'
 import { auth, googleProvider, db } from '../firebase/firebase-config'
 import type { Role } from '../types/entidades'
 
@@ -64,8 +64,9 @@ const createUserByAdmin = async (
         return user
     } catch (error: any) {
         if (error.code === 'auth/email-already-in-use') {
-            const snapshot = await getDocs(collection(db, 'users'))
-            const existing = snapshot.docs.find(d => d.data().email === email)
+            const q = query(collection(db, 'users'), where('email', '==', email), limit(1))
+            const snapshot = await getDocs(q)
+            const existing = snapshot.docs[0]
 
             if (existing) {
                 await sendPasswordResetEmail(auth, email)
@@ -108,15 +109,12 @@ const loginWithGoogle = async (): Promise<FirebaseUser> => {
                 last_login: Timestamp.now(),
             })
         } else {
-            await setDoc(userRef, { last_login: Timestamp.now() }, { merge: true })
+            await setDoc(userRef, {
+                name: user.displayName,
+                email: user.email,
+                last_login: Timestamp.now(),
+            }, { merge: true })
         }
-
-        await setDoc(doc(db, 'users', user.uid), {
-            name: user.displayName,
-            email: user.email,
-            provider: 'google',
-            last_login: Timestamp.now(),
-        }, { merge: true })
 
         return user
     } catch (error) {

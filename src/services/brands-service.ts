@@ -1,8 +1,9 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, query, limit } from 'firebase/firestore'
 
 import { db } from '../firebase/firebase-config'
 
 import type { Brand, NewBrand } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
 
 const addBrand = async ( brand: NewBrand ): Promise<void> => {
 
@@ -14,6 +15,7 @@ const addBrand = async ( brand: NewBrand ): Promise<void> => {
       id: docRef.id,
       ...brand,
     })
+    invalidateCache('brands')
 
   } catch (error) {
     console.error('Error creating brand:', error)
@@ -33,11 +35,16 @@ const getBrandById = async (brandId: string): Promise<Brand | undefined> => {
 }
 
 const getBrands = async (): Promise<Brand[]> => {
+  const cached = getCached<Brand[]>('brands')
+  if (cached) return cached
   try {
-      const snapshot = await getDocs(collection(db, 'brands'))
+      const q = query(collection(db, 'brands'), limit(500))
+      const snapshot = await getDocs(q)
       
-      return snapshot.docs.map(
+      const data = snapshot.docs.map(
         doc => ({ id: doc.id, ...doc.data() } )) as Brand[]
+      setCache('brands', data)
+      return data
   } catch ( error ) {
       console.error('Error getting brands: ', error)
       throw error
@@ -47,6 +54,7 @@ const getBrands = async (): Promise<Brand[]> => {
 const updateBrand = async (brandId: string, updatedBrand: Partial<NewBrand>): Promise<void> => {
   try {
     await updateDoc(doc(db, 'brands', brandId), updatedBrand)
+    invalidateCache('brands')
   } catch (error) {
     console.error('Error updating brand:', error)
     throw error
@@ -56,6 +64,7 @@ const updateBrand = async (brandId: string, updatedBrand: Partial<NewBrand>): Pr
 const deleteBrand = async (brandId: string): Promise<void> => {
   try {
     await deleteDoc(doc(db, 'brands', brandId))
+    invalidateCache('brands')
   } catch (error) {
     console.error('Error deleting brand:', error)
     throw error

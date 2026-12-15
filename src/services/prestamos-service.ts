@@ -5,9 +5,12 @@ import {
 	getDocs,
 	setDoc,
 	updateDoc,
+	query,
+	limit,
 } from "firebase/firestore";
 import { db } from "../firebase/firebase-config";
 import type { NewPrestamo, Prestamo, PrestamoStatus } from "../types/entidades";
+import { getCached, setCache, invalidateCache } from "../lib/firestore-cache";
 
 const addPrestamo = async (prestamo: NewPrestamo): Promise<void> => {
 	try {
@@ -16,6 +19,7 @@ const addPrestamo = async (prestamo: NewPrestamo): Promise<void> => {
 			id: docRef.id,
 			...prestamo,
 		});
+		invalidateCache("prestamos");
 	} catch (error) {
 		console.error("Error creating prestamo:", error);
 		throw error;
@@ -23,11 +27,16 @@ const addPrestamo = async (prestamo: NewPrestamo): Promise<void> => {
 };
 
 const getPrestamos = async (): Promise<Prestamo[]> => {
+	const cached = getCached<Prestamo[]>("prestamos");
+	if (cached) return cached;
 	try {
-		const snapshot = await getDocs(collection(db, "loans"));
-		return snapshot.docs.map(
+		const q = query(collection(db, "loans"), limit(2000))
+		const snapshot = await getDocs(q);
+		const data = snapshot.docs.map(
 			(doc) => ({ id: doc.id, ...doc.data() }) as Prestamo,
 		);
+		setCache("prestamos", data);
+		return data;
 	} catch (error) {
 		console.error("Error getting prestamos: ", error);
 		throw error;
@@ -37,6 +46,7 @@ const getPrestamos = async (): Promise<Prestamo[]> => {
 const deletePrestamo = async (prestamoId: string): Promise<void> => {
 	try {
 		await deleteDoc(doc(db, "loans", prestamoId));
+		invalidateCache("prestamos");
 	} catch (error) {
 		console.error("Error deleting prestamo:", error);
 		throw error;
@@ -53,6 +63,7 @@ const updatePrestamoStatus = async (
 		if (extra?.loanDate) updateData.loanDate = extra.loanDate;
 		if (extra?.returnDate) updateData.returnDate = extra.returnDate;
 		await updateDoc(doc(db, "loans", prestamoId), updateData);
+		invalidateCache("prestamos");
 	} catch (error) {
 		console.error("Error updating prestamo status:", error);
 		throw error;

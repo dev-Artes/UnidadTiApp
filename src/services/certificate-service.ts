@@ -1,9 +1,11 @@
 import {
   runTransaction, addDoc, collection, deleteDoc,
-  doc, getDoc, getDocs, setDoc, updateDoc
+  doc, getDoc, getDocs, setDoc, updateDoc,
+  query, orderBy, limit
 } from 'firebase/firestore'
 import { db } from '../firebase/firebase-config'
 import type { Certificate, CertificateRecord } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
 
 const getCertificateNumber = async (): Promise<number> => {
   const counterRef = doc(db, 'certificates', '_counter')
@@ -23,15 +25,20 @@ const getCertificateNumber = async (): Promise<number> => {
 }
 
 const getLastCertificateNumber = async (): Promise<number> => {
+  const cached = getCached<number>('lastCertNumber')
+  if (cached !== null) return cached
   try {
     const counterDoc = doc(db, 'certificates', '_counter')
     const snapshot = await getDoc(counterDoc)
 
     if (snapshot.exists()) {
-      return (snapshot.data().certificateNumber as number) + 1
+      const num = (snapshot.data().certificateNumber as number) + 1
+      setCache('lastCertNumber', num)
+      return num
     }
 
     await setDoc(counterDoc, { certificateNumber: 0 })
+    setCache('lastCertNumber', 0)
     return 0
   } catch (error) {
     console.error('Error getting certificate counter:', error)
@@ -61,6 +68,8 @@ const addCertificate = async (certificate: Omit<Certificate, 'id' | 'certificate
     const docRef = await addDoc(collection(db, 'certificates'), newCertificate)
 
     if (!docRef) throw new Error('Failed to create certificate')
+    invalidateCache('lastCertNumber')
+    invalidateCache('certificates')
     return certificateNumber
   } catch (error) {
     console.error('Error adding certificate:', error)
@@ -69,9 +78,18 @@ const addCertificate = async (certificate: Omit<Certificate, 'id' | 'certificate
 }
 
 const getCertificates = async (): Promise<CertificateRecord[]> => {
+  const cached = getCached<CertificateRecord[]>('certificates')
+  if (cached) return cached
   try {
-    const snapshot = await getDocs(collection(db, 'certificates'))
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CertificateRecord))
+    const q = query(
+      collection(db, 'certificates'),
+      orderBy('certificateNumber', 'desc'),
+      limit(1000)
+    )
+    const snapshot = await getDocs(q)
+    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CertificateRecord))
+    setCache('certificates', data)
+    return data
   } catch (error) {
     console.error('Error getting certificates:', error)
     throw error
@@ -101,6 +119,7 @@ const updateCertificate = async (certificateId: string, updatedCertificate: Part
 const deleteCertificate = async (certificateId: string): Promise<void> => {
   try {
     await deleteDoc(doc(db, 'certificates', certificateId))
+    invalidateCache('certificates')
   } catch (error) {
     console.error('Error deleting certificate:', error)
     throw error

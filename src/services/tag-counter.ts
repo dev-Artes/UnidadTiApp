@@ -1,6 +1,22 @@
-import { doc, getDoc, runTransaction } from 'firebase/firestore'
+import { doc, getDoc, getDocs, collection, query, limit, runTransaction } from 'firebase/firestore'
 import { db } from '../firebase/firebase-config'
-import type { TagCounterType } from '../types/entidades'
+import type { TagCounter, TagCounterType } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
+
+export const getTagCounters = async (): Promise<TagCounter[]> => {
+  const cached = getCached<TagCounter[]>('tag_counters')
+  if (cached) return cached
+  try {
+    const q = query(collection(db, 'tag_counters'), limit(100))
+    const snapshot = await getDocs(q)
+    const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as TagCounter))
+    setCache('tag_counters', data)
+    return data
+  } catch (error) {
+    console.error('Error getting tag counters:', error)
+    throw error
+  }
+}
 
 export const getNextTag = async (type: TagCounterType): Promise<string> => {
   const ref = doc(db, 'tag_counters', type)
@@ -17,6 +33,7 @@ export const getNextTag = async (type: TagCounterType): Promise<string> => {
         prefix: isSpecial ? type : `${type}-`,
         lastNumber: 1
       })
+      invalidateCache('tag_counters')
       if (isSpecial) return `${type}0001`
       if (isThreeDigit) return `${type}-001`
       return `${type}-0001`
@@ -24,6 +41,7 @@ export const getNextTag = async (type: TagCounterType): Promise<string> => {
 
     const next = (snap.data().lastNumber as number) + 1
     transaction.update(ref, { lastNumber: next })
+    invalidateCache('tag_counters')
 
     if (isSpecial) return `${type}${String(next).padStart(4, '0')}`
     if (isThreeDigit) return `${type}-${String(next).padStart(3, '0')}`

@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react"
 
-import { db } from "../../../firebase/firebase-config"
-import { collection, doc, getDocs, serverTimestamp, Timestamp } from "firebase/firestore"
-
 import { useCertificatePDF } from "./"
 import { useSoftware } from "../../software/hooks/useSoftware"
 import { useAuth } from "../../../hooks/useAut"
 
-import type { Brand, Certificate, Computer, Device, Reassignment, SoftwareItem, TagCounter, TagCounterType } from "../../../types/entidades"
-import { addCertificate, addComputer, addPrestamo, getBrands, getComputers, getDevices, getLastCertificateNumber, getNextTag, peekNextTag, setAvailability, updateComputer } from "../../../services"
+import type { Brand, Certificate, CertificateType, Computer, Device, Reassignment, SoftwareItem, TagCounter, TagCounterType } from "../../../types/entidades"
+import { addCertificate, addComputer, addPrestamo, getBrands, getComputers, getDevices, getLastCertificateNumber, getNextTag, peekNextTag, setAvailability, updateComputer, getTagCounters } from "../../../services"
 import { useNavigateTo } from "../../../hooks/useNavigateTo"
 
 export const useCertificateForm = () => {
@@ -40,6 +37,8 @@ export const useCertificateForm = () => {
     const [ devices, setDevices ] = useState<Device[]>([])
     const [ brands, setBrands ] = useState<Brand[]>([])
 
+    const [ certificateType, setCertificateType ] = useState<CertificateType>("entrega")
+
     const [selectedComputer, setSelectedComputer] = useState<Computer | null>(null)
     const [newUser, setNewUser] = useState('') 
     const [previousUser, setPreviousUser] = useState('')
@@ -48,45 +47,26 @@ export const useCertificateForm = () => {
 
     useEffect( () => {
         const loadData = async () => {
-            const [brandsData, devicesData] = await Promise.all([
-                getBrands(), getDevices()
-            ])
-
-            setBrands(brandsData)
-            setDevices(devicesData)
-        }
-        loadData()
-    }, [])
-
-
-    useEffect(() => {
-        const fetch = async () => {
-            const nextNumber = await getLastCertificateNumber()
-            setPreviewNumber(nextNumber)
-        }
-
-        fetch()
-    }, [])
-
-    useEffect(() => {
-        const loadData = async () => {
-            const [ brandsData, devicesData, tagCountersSnap, computersData ] = await Promise.all([
+            const [brandsData, devicesData, tagCountersData, previewNumber] = await Promise.all([
                 getBrands(),
                 getDevices(),
-                getDocs(collection(db, 'tag_counters')),
-                getComputers(),
+                getTagCounters(),
+                getLastCertificateNumber(),
             ])
 
             setBrands(brandsData)
             setDevices(devicesData)
-            setTagCounters(
-                tagCountersSnap.docs
-                    .map(d => ({ id: d.id, ...d.data() } as TagCounter))
-            )
-            setComputers(computersData)
+            setTagCounters(tagCountersData)
+            setPreviewNumber(previewNumber)
         }
         loadData()
     }, [])
+
+    useEffect( () => {
+        if (certificateType === "reasignacion" || certificateType === "prestamo") {
+            getComputers().then(setComputers)
+        }
+    }, [certificateType])
 
 
     const handleTagTypeChange = async (type: TagCounter) => {
@@ -388,5 +368,6 @@ export const useCertificateForm = () => {
         computers, handleComputerSelect,
         selectedComputer, setSelectedComputer,
         previousUser, setPreviewNumber, newUser, setNewUser, setPreviousUser,
+        certificateType, setCertificateType,
     }
 }

@@ -1,8 +1,9 @@
-import { doc, getDoc, getDocs, updateDoc, deleteDoc, collection, setDoc } from 'firebase/firestore'
+import { doc, getDoc, getDocs, updateDoc, deleteDoc, collection, setDoc, query, where, limit } from 'firebase/firestore'
 
 import { db } from '../firebase/firebase-config'
 
 import type { User, NewUser, Role, ActionBy } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
 
 const addUser = async (user: NewUser): Promise<void> => {
   try {
@@ -12,6 +13,7 @@ const addUser = async (user: NewUser): Promise<void> => {
       id: docRef.id,
       ...user,
     })
+    invalidateCache('users')
 
   } catch (error) {
     console.error('Error creating user:', error)
@@ -38,16 +40,34 @@ const getUserById = async ( userId: string ): Promise<User | undefined> => {
 }
 
 const getUsers = async (): Promise<User[]> => {
+  const cached = getCached<User[]>('users')
+  if (cached) return cached
   try {
-    const snapshot = await getDocs(collection(db, 'users'))
+    const q = query(collection(db, 'users'), limit(500))
+    const snapshot = await getDocs(q)
 
-    return snapshot.docs.map(doc => ({
+    const data = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
     })) as User[]
+    setCache('users', data)
+    return data
 
   } catch (error) {
     console.error('Error getting users:', error)
+    throw error
+  }
+}
+
+const getUserByEmail = async (email: string): Promise<User | null> => {
+  try {
+    const q = query(collection(db, 'users'), where('email', '==', email), limit(1))
+    const snapshot = await getDocs(q)
+    if (snapshot.empty) return null
+    const doc = snapshot.docs[0]
+    return { id: doc.id, ...doc.data() } as User
+  } catch (error) {
+    console.error('Error getting user by email:', error)
     throw error
   }
 }
@@ -58,6 +78,7 @@ const updateUser = async ( userId: string, updatedUser: Partial<NewUser> ): Prom
       doc(db, 'users', userId),
       updatedUser
     )
+    invalidateCache('users')
 
   } catch (error) {
     console.error(`Error updating user ${userId}:`, error)
@@ -68,6 +89,7 @@ const updateUser = async ( userId: string, updatedUser: Partial<NewUser> ): Prom
 const deleteUser = async ( userId: string ): Promise<void> => {
   try {
     await deleteDoc(doc(db, 'users', userId))
+    invalidateCache('users')
   } catch (error) {
     console.error(`Error deleting user ${userId}:`, error)
     throw error
@@ -77,6 +99,7 @@ const deleteUser = async ( userId: string ): Promise<void> => {
 const updateUserRole = async (userId: string, role: Role, updatedBy: ActionBy): Promise<void> => {
   try {
     await updateDoc(doc(db, 'users', userId), { role, updated_by: updatedBy })
+    invalidateCache('users')
   } catch (error) {
     console.error(`Error updating role for user ${userId}:`, error)
     throw error
@@ -86,6 +109,7 @@ const updateUserRole = async (userId: string, role: Role, updatedBy: ActionBy): 
 const toggleUserActive = async (userId: string, active: boolean, updatedBy: ActionBy): Promise<void> => {
   try {
     await updateDoc(doc(db, 'users', userId), { active, updated_by: updatedBy })
+    invalidateCache('users')
   } catch (error) {
     console.error(`Error toggling active for user ${userId}:`, error)
     throw error
@@ -95,6 +119,7 @@ const toggleUserActive = async (userId: string, active: boolean, updatedBy: Acti
 export {
   addUser,
   getUsers,
+  getUserByEmail,
   updateUser,
   deleteUser,
   getUserById,

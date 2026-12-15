@@ -16,9 +16,10 @@ export default function LoginLuxury() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const { loginWithEmail, loginWithGoogle, registerUser, resetPassword } = useAuth();
+  const { user, loading: authLoading, loginWithEmail, loginWithGoogle, registerUser, resetPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [shouldRedirect, setShouldRedirect] = useState(false);
 
   useEffect(() => {
     const state = location.state as { message?: string } | null;
@@ -27,6 +28,13 @@ export default function LoginLuxury() {
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);
+
+  useEffect(() => {
+    if (shouldRedirect && !authLoading && user) {
+      setShouldRedirect(false);
+      navigate("/");
+    }
+  }, [shouldRedirect, authLoading, user, navigate]);
 
   const resetForm = () => {
     setEmail("");
@@ -48,7 +56,7 @@ export default function LoginLuxury() {
     setError("");
     try {
       await loginWithEmail(email, password);
-      navigate("/");
+      setShouldRedirect(true);
     } catch (err: any) {
       setError(err.message || "Error al iniciar sesión");
     } finally {
@@ -76,7 +84,7 @@ export default function LoginLuxury() {
     setLoading(true);
     try {
       await registerUser(email, password, name.trim());
-      navigate("/");
+      setShouldRedirect(true);
     } catch (err: any) {
       setError(err.message || "Error al crear la cuenta");
     } finally {
@@ -104,7 +112,7 @@ export default function LoginLuxury() {
     setError("");
     try {
       await loginWithGoogle();
-      navigate("/");
+      setShouldRedirect(true);
     } catch (err: any) {
       setError(err.message || "Error al iniciar sesión con Google");
     } finally {

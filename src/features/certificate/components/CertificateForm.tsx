@@ -16,9 +16,9 @@ const CertificateForm = () => {
         selectedDevice, assignedTo, setAssignedTo, handleTagTypeChange,
         computers, selectedComputer, setSelectedComputer,
         newUser, setNewUser, previousUser,
+        certificateType, setCertificateType,
     } = useCertificateForm()
 
-    const [certificateType, setCertificateType] = useState<CertificateType>("entrega")
     const [showNewComputerForm, setShowNewComputerForm] = useState(false)
 
     const pcDevices = useMemo(() => {

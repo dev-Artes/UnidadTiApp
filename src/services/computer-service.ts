@@ -2,16 +2,19 @@ import {
   doc, addDoc, getDoc, getDocs,
   updateDoc, deleteDoc, collection,
   Timestamp,
-  setDoc
+  setDoc,
+  query, limit
 } from 'firebase/firestore'
 
 import { db } from '../firebase/firebase-config'
 import type { ActionBy, Computer, Reassignment } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
 
 const addComputer = async (computer: Omit<Computer, 'id'>): Promise<void> => {
   try {
     const docRef = await addDoc(collection(db, 'computers'), computer)
     console.log(`Computer created with id: ${docRef.id}`)
+    invalidateCache('computers')
   } catch (error) {
     console.error('Error creating computer:', error)
     throw error
@@ -45,9 +48,14 @@ const getComputerById = async (computerId: string): Promise<Computer | undefined
 }
 
 const getComputers = async (): Promise<Computer[]> => {
+  const cached = getCached<Computer[]>('computers')
+  if (cached) return cached
   try {
-    const snapshot = await getDocs(collection(db, 'computers'))
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Computer))
+    const q = query(collection(db, 'computers'), limit(2000))
+    const snapshot = await getDocs(q)
+    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Computer))
+    setCache('computers', data)
+    return data
   } catch (error) {
     console.error('Error getting computers:', error)
     throw error
@@ -57,6 +65,7 @@ const getComputers = async (): Promise<Computer[]> => {
 const updateComputer = async (computerId: string, updatedComputer: Partial<Computer>): Promise<void> => {
   try {
     await updateDoc(doc(db, 'computers', computerId), updatedComputer)
+    invalidateCache('computers')
   } catch (error) {
     console.error('Error updating computer:', error)
     throw error
@@ -66,6 +75,7 @@ const updateComputer = async (computerId: string, updatedComputer: Partial<Compu
 const deleteComputer = async (computerId: string): Promise<void> => {
   try {
     await deleteDoc(doc(db, 'computers', computerId))
+    invalidateCache('computers')
   } catch (error) {
     console.error('Error deleting computer:', error)
     throw error

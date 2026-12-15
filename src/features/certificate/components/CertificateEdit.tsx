@@ -4,7 +4,7 @@ import { Button, Input, } from '../../../components'
 
 import { updateCertificate } from '../../../services'
 
-import { useCertificateForm } from '../hooks/'
+import { useCertificateEdit } from '../hooks/useCertificateEdit'
 import type { CertificateRecord, SoftwareItem } from '../../../types/entidades'
 
 
@@ -19,18 +19,16 @@ const CertificateEdit = ( { item, onClose, onUpdated }: CertificateEditProps ) =
 
 
     const [ loading, setLoading ] = useState( false )
+    const [ assignedTo, setAssignedTo ] = useState("")
+    const [ tag, setTag ] = useState("")
+    const [ observations, setObservations ] = useState("")
+    const [ model, setModel ] = useState("")
+    const [ serialNumber, setSerialNumber ] = useState("")
+    const [ selectedBrand, setSelectedBrand ] = useState<any>(null)
+    const [ softwareList, setSoftwareList ] = useState<SoftwareItem[]>([])
+    const [ selectedDevice, setSelectedDevice ] = useState<any>(null)
 
-    const { 
-        assignedTo, setAssignedTo,
-        tag, setTag,
-        observations, setObservations,
-        model, setModel,
-        serialNumber, setSerialNumber,
-        selectedBrand, setSelectedBrand,
-        softwareList, setSoftwareList,
-        devices, brands,
-        setSelectedDevice, selectedDevice
-    } = useCertificateForm()
+    const { devices, brands, availableSoftware } = useCertificateEdit()
 
 
     useEffect(() => {

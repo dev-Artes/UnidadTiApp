@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 
-import { db } from "../../../firebase/firebase-config"
-import { getDocs, collection } from 'firebase/firestore'
-
-import { getCertificates, getDevices } from "../../../services"
+import { getCertificates, getDevices, getTagCounters } from "../../../services"
 
 import type { CertificateRecord, Device } from "../../../types/entidades"
 
@@ -45,12 +42,20 @@ export const useCertificate = () => {
     useEffect( () => {
         const fetchData = async () => {
             try {
-                const data = await getCertificates()
+                const [data, devicesData, tagCountersData] = await Promise.all([
+                    getCertificates(),
+                    getDevices(),
+                    getTagCounters(),
+                ])
                 const sorted = data.sort(
                     (a, b) => a.certificateNumber - b.certificateNumber
                 )
 
                 setCertificates(sorted)
+                setDevices(devicesData)
+                setTagPrefixes(
+                    tagCountersData.map( d => d.id ).filter( id => id !== 'NO-APLICA')
+                )
 
             } catch ( error ) {
                 setError("Error loading certificates")
@@ -59,23 +64,6 @@ export const useCertificate = () => {
             }
         }
         fetchData()
-    }, [])
-
-    useEffect( () => {
-        const loadPrefixes = async () => {
-            const snap = await getDocs(collection(db, 'tag_counters'))
-            const prefixes = snap.docs.map( d => d.id ).filter( id => id !== 'NO-APLICA')
-            setTagPrefixes(prefixes)
-        }
-        loadPrefixes()
-    }, [])
-
-    useEffect(() => {
-        const loadDevices = async () => {
-            const data = await getDevices()
-            setDevices(data)
-        }
-        loadDevices()
     }, [])
 
     // const filteredCertificates = useMemo(() => {

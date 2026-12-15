@@ -1,8 +1,9 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, query, limit } from 'firebase/firestore'
 
 import { db } from '../firebase/firebase-config'
 
 import type { Device, NewDevice } from '../types/entidades'
+import { getCached, setCache, invalidateCache } from '../lib/firestore-cache'
 
 const addDevice = async ( Device: NewDevice ): Promise<void> => {
   try {
@@ -12,6 +13,7 @@ const addDevice = async ( Device: NewDevice ): Promise<void> => {
       id:docRef.id,
       ...Device,
     })
+    invalidateCache('devices')
 
   } catch (error) {
     console.error('Error creating Device:', error)
@@ -31,9 +33,14 @@ const getDevicesById = async (DeviceId: string): Promise<Device | undefined> => 
 }
 
 const getDevices = async (): Promise<Device[]> => {
+  const cached = getCached<Device[]>('devices')
+  if (cached) return cached
   try {
-    const snapshot = await getDocs(collection(db, 'devices'))
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Device))
+    const q = query(collection(db, 'devices'), limit(500))
+    const snapshot = await getDocs(q)
+    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Device))
+    setCache('devices', data)
+    return data
   } catch (error) {
     console.error('Error getting Devices:', error)
     throw error
@@ -43,6 +50,7 @@ const getDevices = async (): Promise<Device[]> => {
 const updateDevice = async (DeviceId: string, updatedDevice: Partial<NewDevice>): Promise<void> => {
   try {
     await updateDoc(doc(db, 'devices', DeviceId), updatedDevice)
+    invalidateCache('devices')
   } catch (error) {
     console.error('Error updating Device:', error)
     throw error
@@ -52,6 +60,7 @@ const updateDevice = async (DeviceId: string, updatedDevice: Partial<NewDevice>)
 const deleteDevice = async (DeviceId: string): Promise<void> => {
   try {
     await deleteDoc(doc(db, 'devices', DeviceId))
+    invalidateCache('devices')
   } catch (error) {
     console.error('Error deleting Device:', error)
     throw error
