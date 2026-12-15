@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Button, Input } from "../../../components"
 import { useCertificateForm } from "../hooks/"
-import type { CertificateType, TagCounter } from "../../../types/entidades"
+import type { CertificateType } from "../../../types/entidades"
 
 const PC_DEVICE_NAMES = ["notebook", "pc de escritorio", "pc de escritorio aio"]
 
@@ -15,7 +15,7 @@ const CertificateForm = () => {
         tag, devices, handleSubmit, handleReassignment, handlePrestamo, handlePeriferico,
         selectedDevice, assignedTo, setAssignedTo, handleTagTypeChange,
         computers, selectedComputer, setSelectedComputer,
-        newUser, setNewUser, previousUser,
+        newUser, setNewUser,
         certificateType, setCertificateType,
     } = useCertificateForm()
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getComputers, getPrestamos, getAllAvailability } from "../../services";
-import type { Computer, Prestamo, EquipmentStatus } from "../../types/entidades";
+import type { Computer, Prestamo, } from "../../types/entidades";
 
 const ALLOWED_DEVICE_NAMES = ["notebook", "pc de escritorio", "pc de escritorio aio"];
 

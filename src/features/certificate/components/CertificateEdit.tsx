@@ -28,7 +28,7 @@ const CertificateEdit = ( { item, onClose, onUpdated }: CertificateEditProps ) =
     const [ softwareList, setSoftwareList ] = useState<SoftwareItem[]>([])
     const [ selectedDevice, setSelectedDevice ] = useState<any>(null)
 
-    const { devices, brands, availableSoftware } = useCertificateEdit()
+    const { devices, brands } = useCertificateEdit()
 
 
     useEffect(() => {

@@ -111,7 +111,7 @@ export type SpecialTagCounterType = "NO-APLICA";
 export type TagCounterType = RealTagCounterType | SpecialTagCounterType;
 
 export interface TagCounter {
-	id: RealTagCounterType;
+	id: TagCounterType;
 	prefix: string;
 	lastNumber?: number;
 	isStatic?: boolean;

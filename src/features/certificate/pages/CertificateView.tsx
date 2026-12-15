@@ -12,7 +12,7 @@ import type { Certificate, CertificateRecord } from "../../../types/entidades"
 
 const CertificateView = () => {
     
-    const { toNewCertificate, toNewReassignment} = useNavigateTo()
+    const { toNewCertificate } = useNavigateTo()
     
     const { isTypeMenuOpen, setIsTypeMenuOpen, typeOptions, otherDevices, certificates, handleDetail, typeFilter, setTypeFilter, searchText, handleFilterChange, setSearchText, setCertificates, handleEdit, detailItem, tagPrefixes, editingItem, setDetailItem, error,  activeFilter, loading, setEditingItem, activeSubFilter, setActiveSubFilter } = useCertificate()  
     

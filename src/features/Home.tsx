@@ -21,13 +21,11 @@ const StatCard = ({ title, value, color, icon }: { title: string; value: number;
 const AvailabilityCard = ({
     title,
     value,
-    status,
     dotColor,
     onClick,
 }: {
     title: string
     value: number
-    status: EquipmentStatus
     dotColor: string
     onClick: () => void
 }) => (
@@ -123,21 +121,18 @@ const Home = () => {
                                 <AvailabilityCard
                                     title="Disponibles"
                                     value={data.disponibles}
-                                    status="disponible"
                                     dotColor="bg-emerald-500"
                                     onClick={() => goToAvailability('disponible')}
                                 />
                                 <AvailabilityCard
                                     title="En préstamo"
                                     value={data.prestados}
-                                    status="prestado"
                                     dotColor="bg-orange-500"
                                     onClick={() => goToAvailability('prestado')}
                                 />
                                 <AvailabilityCard
                                     title="No disponibles"
                                     value={data.noDisponibles}
-                                    status="no_disponible"
                                     dotColor="bg-red-500"
                                     onClick={() => goToAvailability('no_disponible')}
                                 />
