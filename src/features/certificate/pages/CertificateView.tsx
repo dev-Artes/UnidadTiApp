@@ -24,22 +24,25 @@ const CertificateView = () => {
 
     const handleSort = (field: string) => {
         if (sortField === field) {
-            setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+            setSortDirection((d) => (d === "desc" ? "asc" : "desc"));
         } else {
             setSortField(field);
-            setSortDirection("asc");
+            setSortDirection("desc");
         }
     };
 
     const sortedCertificates = useMemo(() => {
         if (!sortField) return certificates;
         return [...certificates].sort((a, b) => {
+            if (sortField === "certificateNumber") {
+                const numA = Number(a.certificateNumber ?? 0);
+                const numB = Number(b.certificateNumber ?? 0);
+                return sortDirection === "desc" ? numB - numA : numA - numB;
+            }
+
             let valA = "";
             let valB = "";
-            if (sortField === "certificateNumber") {
-                valA = String(a.certificateNumber ?? "");
-                valB = String(b.certificateNumber ?? "");
-            } else if (sortField === "internalTag") {
+            if (sortField === "internalTag") {
                 valA = a.computer?.internalTag ?? "";
                 valB = b.computer?.internalTag ?? "";
             } else if (sortField === "assignedTo") {

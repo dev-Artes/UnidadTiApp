@@ -114,9 +114,9 @@ const PrestamoView = () => {
 			<div className="max-w-7xl mx-auto px-4">
 				<div className="flex justify-between items-center">
 					<h2 className="text-2xl font-bold mb-4">Préstamos registrados</h2>
-					<Button variant="green" type="submit" onClick={toNewLoan}>
-						{"Nuevo préstamo"}
-					</Button>
+					{/* <Button variant="green" type="submit" onClick={toNewLoan}> */}
+						{/* {"Nuevo préstamo"} */}
+					{/* </Button> */}
 				</div>
 				<div className="bg-white p-6 shadow rounded">
 					<StateHandler loading={loading} error={error}>
