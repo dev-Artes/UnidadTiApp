@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Timestamp } from "firebase/firestore";
-import { getComputers } from "../../../services";
-import type { Computer } from "../../../types/entidades";
+import { getPrestamos } from "../../../services";
+import type { Prestamo } from "../../../types/entidades";
 
 export interface LoanHistoryRow {
 	id: string;
@@ -13,38 +13,15 @@ export interface LoanHistoryRow {
 	nserie: string;
 }
 
-const getMillis = (timestamp?: Timestamp | null) => timestamp?.toMillis?.() ?? 0;
-
-const buildRows = (computer: Computer): LoanHistoryRow[] => {
-	const reassignments = [...(computer.reassignments ?? [])].sort(
-		(a, b) => getMillis(a.updated_at) - getMillis(b.updated_at),
-	);
-
-	if (reassignments.length === 0) return [];
-
-	const base = {
-		internalTag: computer.internalTag || "-",
-		marca: computer.brand?.name || "-",
-		modelo: computer.model || "-",
-		nserie: computer.serialNumber || "-",
-	};
-	const idPrefix = computer.id || computer.internalTag || "computer";
-
-	return [
-		{
-			...base,
-			id: `${idPrefix}-initial`,
-			usuario: reassignments[0].previousUser || "-",
-			fecha: computer.created_at ?? null,
-		},
-		...reassignments.map((reassignment, index) => ({
-			...base,
-			id: `${idPrefix}-${reassignment.id || index}`,
-			usuario: reassignments[index + 1]?.previousUser || computer.assignedTo || "-",
-			fecha: reassignment.updated_at ?? null,
-		})),
-	];
-};
+const buildRow = (prestamo: Prestamo): LoanHistoryRow => ({
+	id: prestamo.id,
+	internalTag: prestamo.internalTag || prestamo.computer?.internalTag || "-",
+	usuario: prestamo.assignedTo || "-",
+	fecha: prestamo.created_at ?? null,
+	marca: prestamo.computer?.brand?.name || "-",
+	modelo: prestamo.computer?.model || "-",
+	nserie: prestamo.computer?.serialNumber || "-",
+});
 
 export const usePrestamo = () => {
 	const [rows, setRows] = useState<LoanHistoryRow[]>([]);
@@ -54,8 +31,8 @@ export const usePrestamo = () => {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const computers = await getComputers();
-				setRows(computers.flatMap(buildRows));
+				const prestamos = await getPrestamos();
+				setRows(prestamos.map(buildRow));
 			} catch (_err) {
 				setError("Error loading prestamos");
 			} finally {

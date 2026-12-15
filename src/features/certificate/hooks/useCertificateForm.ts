@@ -261,7 +261,7 @@ export const useCertificateForm = () => {
                 computer: computerData,
                 assignedTo: assignedTo,
                 internalTag: selectedComputer.internalTag,
-                status: "disponible",
+                status: "prestado",
                 created_by: getCreatedBy(user),
                 created_at: Timestamp.now(),
             })

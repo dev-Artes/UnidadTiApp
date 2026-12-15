@@ -74,7 +74,7 @@ const PrestamoView = () => {
 		<Layout>
 			<div className="max-w-7xl mx-auto px-4">
 				<div className="flex justify-between items-center gap-4">
-					<h2 className="text-2xl font-bold mb-4">Historial de reasignaciones</h2>
+					<h2 className="text-2xl font-bold mb-4">Historial de préstamos</h2>
 					<div className="flex items-center gap-2">
 						<label htmlFor="loan-tag-filter" className="text-sm text-gray-600">
 							Etiqueta:
