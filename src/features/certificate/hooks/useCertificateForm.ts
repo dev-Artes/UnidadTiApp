@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react"
+import type { User as FirebaseUser } from "firebase/auth"
+import { collection, doc, serverTimestamp, Timestamp } from "firebase/firestore"
+
+import { db } from "../../../firebase/firebase-config"
 
 import { useCertificatePDF } from "./"
 import { useSoftware } from "../../software/hooks/useSoftware"
 import { useAuth } from "../../../hooks/useAut"
 
-import type { Brand, Certificate, CertificateType, Computer, Device, Reassignment, SoftwareItem, TagCounter, TagCounterType } from "../../../types/entidades"
+import type { ActionBy, Brand, Certificate, CertificateType, Computer, Device, Reassignment, SoftwareItem, TagCounter, TagCounterType } from "../../../types/entidades"
 import { addCertificate, addComputer, addPrestamo, getBrands, getComputers, getDevices, getLastCertificateNumber, getNextTag, peekNextTag, setAvailability, updateComputer, getTagCounters } from "../../../services"
 import { useNavigateTo } from "../../../hooks/useNavigateTo"
+
+const getCreatedBy = (user: FirebaseUser | null): ActionBy => ({
+    uid: user?.uid ?? '',
+    name: user?.displayName ?? user?.email ?? 'Desconocido',
+})
 
 export const useCertificateForm = () => {
     const { toAllCertificates } = useNavigateTo()
@@ -103,7 +112,7 @@ export const useCertificateForm = () => {
                 id: reassignmentId,
                 previousUser: selectedComputer?.assignedTo ?? '',
                 updated_at: Timestamp.now(),
-                updated_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                updated_by: getCreatedBy(user),
             }
             
             if (!selectedComputer) {
@@ -127,7 +136,7 @@ export const useCertificateForm = () => {
                 software: selectedSoftware,
                 type: 'reasignacion',
                 computer: computerData,
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: Timestamp.now(),
 
             }
@@ -173,7 +182,7 @@ export const useCertificateForm = () => {
                 serialNumber,
                 registrationType: 'entrega',
                 originalRegistrationType: 'entrega',
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: serverTimestamp() as Timestamp,
             }
 
@@ -182,7 +191,7 @@ export const useCertificateForm = () => {
                 observations,
                 software: selectedSoftware,
                 computer: computerObject,
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: serverTimestamp() as Timestamp,
             }
 
@@ -236,7 +245,7 @@ export const useCertificateForm = () => {
                 observations,
                 software: selectedSoftware,
                 computer: computerData,
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: serverTimestamp() as Timestamp,
             }
 
@@ -253,7 +262,7 @@ export const useCertificateForm = () => {
                 assignedTo: assignedTo,
                 internalTag: selectedComputer.internalTag,
                 status: "disponible",
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: Timestamp.now(),
             })
 
@@ -296,7 +305,7 @@ export const useCertificateForm = () => {
                 serialNumber,
                 registrationType: 'entrega',
                 originalRegistrationType: 'entrega',
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: serverTimestamp() as Timestamp,
             }
 
@@ -305,7 +314,7 @@ export const useCertificateForm = () => {
                 observations,
                 software: selectedSoftware,
                 computer: computerObject,
-                created_by: { name: user?.displayName ?? '', uid: user?.uid ?? '' },
+                created_by: getCreatedBy(user),
                 created_at: serverTimestamp() as Timestamp,
             }
 
