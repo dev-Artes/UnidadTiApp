@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import type { Timestamp } from "firebase/firestore";
 import { Layout, StateHandler, Table } from "../../../components";
+import { useAuth } from "../../../hooks/useAut";
+import { setAvailability, updatePrestamoStatus } from "../../../services";
 import { usePrestamo, type LoanHistoryRow } from "../hooks/";
 import { headersTableConfig } from "../table.config";
 
@@ -17,10 +19,12 @@ const formatDate = (timestamp?: Timestamp | null) => {
 };
 
 const PrestamoView = () => {
-	const { error, loading, rows } = usePrestamo();
+	const { error, loading, rows, markReturned } = usePrestamo();
+	const { user } = useAuth();
 	const [filterTag, setFilterTag] = useState("");
 	const [sortField, setSortField] = useState<SortableField | "">("");
 	const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+	const [updatingId, setUpdatingId] = useState<string | null>(null);
 
 	const availableTags = useMemo(() => {
 		const tags = rows
@@ -58,6 +62,34 @@ const PrestamoView = () => {
 		});
 	}, [filteredRows, sortField, sortDirection]);
 
+	const handleReturn = async (item: LoanHistoryRow) => {
+		const confirmed = window.confirm(
+			`¿Marcar como devuelto el equipo "${item.internalTag}"?`,
+		);
+		if (!confirmed) return;
+
+		setUpdatingId(item.id);
+		try {
+			await updatePrestamoStatus(item.id, "disponible", {
+				returnDate: new Date(),
+			});
+
+			if (user && item.internalTag !== "-") {
+				await setAvailability(item.internalTag, "disponible", {
+					uid: user.uid,
+					name: user.displayName ?? user.email ?? "Desconocido",
+				});
+			}
+
+			markReturned(item.id);
+		} catch (err) {
+			console.error("Error al marcar devolución:", err);
+			alert("Error al actualizar la devolución");
+		} finally {
+			setUpdatingId(null);
+		}
+	};
+
 	const renderCell = (
 		item: LoanHistoryRow,
 		header: { id: string; label: string; field: keyof LoanHistoryRow | string },
@@ -68,6 +100,23 @@ const PrestamoView = () => {
 		if (header.field === "marca") return item.marca || "-";
 		if (header.field === "modelo") return item.modelo || "-";
 		if (header.field === "nserie") return item.nserie || "-";
+		if (header.field === "actions") {
+			const isReturned = item.status === "disponible";
+			return (
+				<button
+					type="button"
+					onClick={() => handleReturn(item)}
+					disabled={isReturned || updatingId === item.id}
+					className={`px-2 py-1 rounded text-sm ${
+						isReturned
+							? "bg-gray-100 text-gray-400 cursor-not-allowed"
+							: "bg-green-500 text-white hover:bg-green-600 disabled:opacity-50"
+					}`}
+				>
+					{updatingId === item.id ? "..." : isReturned ? "Devuelto" : "Devolver"}
+				</button>
+			);
+		}
 	};
 
 	return (

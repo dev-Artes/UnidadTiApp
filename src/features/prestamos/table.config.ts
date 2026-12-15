@@ -6,5 +6,6 @@ export const headersTableConfig = {
 		{ id: "4", label: "Marca", field: "marca" },
 		{ id: "5", label: "Modelo", field: "modelo" },
 		{ id: "6", label: "N° Serie", field: "nserie" },
+		{ id: "actions", label: "Acciones", field: "actions" },
 	],
 };

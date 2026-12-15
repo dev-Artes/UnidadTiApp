@@ -3,11 +3,11 @@ import {
 	ChevronLeft,
 	FileText,
 	HandCoins,
+	Headphones,
 	Home,
 	Laptop,
 	LogOut,
 	Menu,
-	Monitor,
 	Package,
 	Tag,
 	Users,
@@ -62,7 +62,7 @@ const Sidebar = () => {
 		},
 		{
 			label: "Periféricos",
-			icon: <Monitor size={20} />,
+			icon: <Headphones size={20} />,
 			submenu: [
 				{ label: "Crear", path: "/peripheral/create" },
 				{ label: "Registros", path: "/peripherals" },

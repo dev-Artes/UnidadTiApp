@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Timestamp } from "firebase/firestore";
 import { getPrestamos } from "../../../services";
-import type { Prestamo } from "../../../types/entidades";
+import type { Prestamo, PrestamoStatus } from "../../../types/entidades";
 
 export interface LoanHistoryRow {
 	id: string;
@@ -11,6 +11,7 @@ export interface LoanHistoryRow {
 	marca: string;
 	modelo: string;
 	nserie: string;
+	status: PrestamoStatus;
 }
 
 const buildRow = (prestamo: Prestamo): LoanHistoryRow => ({
@@ -21,6 +22,7 @@ const buildRow = (prestamo: Prestamo): LoanHistoryRow => ({
 	marca: prestamo.computer?.brand?.name || "-",
 	modelo: prestamo.computer?.model || "-",
 	nserie: prestamo.computer?.serialNumber || "-",
+	status: prestamo.status,
 });
 
 export const usePrestamo = () => {
@@ -42,5 +44,11 @@ export const usePrestamo = () => {
 		fetchData();
 	}, []);
 
-	return { rows, error, loading };
+	const markReturned = (id: string) => {
+		setRows((prev) =>
+			prev.map((row) => (row.id === id ? { ...row, status: "disponible" } : row)),
+		);
+	};
+
+	return { rows, error, loading, markReturned };
 };
